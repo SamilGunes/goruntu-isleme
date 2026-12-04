@@ -59,6 +59,16 @@ Tam indirme adresleri ve beklenen dosya özetleri [setup_models.py](setup_models
 - **Dosya etiketleri.** Örneğin bir üretici adı, IPTC dijital kaynak türü veya tanınan üretim parametreleri eşleşme oluşturabilir. Üretim aracı bildirimi silinebilir, eklenebilir veya başka bir dosyadan kalabilir. Etiket sonucu model skorlarına katılmaz.
 - **Yaş.** Yüzün kişi içindeki konumu ve örtüşmesi eşleştirmeyi belirler. Orijinal karede genişliği 62 pikselin altında olan yüzler ve model aralığı dışındaki çıktılar için tahmin gösterilmez. Model kişinin yetişkin olduğunu doğrulayamaz. Çocuk görüntülerinde yaş çıktısı güvenilir değildir.
 
+## Otomatik testler
+
+Bağımlılıkları kurduktan sonra proje klasöründe çalıştırın.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+```
+
+Testler örnek görüntüleri bellekte oluşturur. Dosya doğrulamayı, etiket taramasını ve bir model dosyası eksikken diğer analizlerin sonuç döndürmesini denetler. Testleri çalıştırmak için model ağırlıklarını indirmeniz gerekmez.
+
 ## Çalıştırılan kontroller
 
 Windows, Python 3.12.7 ve CPU kullanıldı. Yerel Streamlit sunucusunda Chrome ile dosya yükleme, **Analiz Et** ve sonuç sekmeleri çalıştırıldı.
