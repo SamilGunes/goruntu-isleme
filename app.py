@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 from PIL import Image
@@ -9,19 +11,7 @@ from inceleme.yapay_zeka import KAPSAM
 
 st.set_page_config(page_title="Görsel Doğrulama · YZM 320", page_icon="🔎", layout="wide",
                    initial_sidebar_state="collapsed", menu_items={})
-st.html("""
-<style>
-.stMainBlockContainer {max-width:1140px; padding-top:3rem; padding-bottom:4rem}
-h1 {letter-spacing:-.035em; line-height:1.1; max-width:880px; text-wrap:balance}
-h2,h3 {letter-spacing:-.025em}
-[data-testid="stHeader"] {display:none}
-[data-testid="stFileUploaderDropzone"] {border:1px dashed #86a69d; border-radius:10px}
-[data-testid="stFileUploaderDropzoneInstructions"] > * {display:none}
-[data-testid="stFileUploaderDropzoneInstructions"]:after {content:"Görüntüyü buraya bırakın";font-size:.93rem}
-[data-testid="stFileUploaderDropzone"] button {font-size:0}
-[data-testid="stFileUploaderDropzone"] button:after {content:"Dosya seç";font-size:.88rem}
-</style>
-""")
+st.html(Path(__file__).with_name("arayuz.css"))
 
 
 def sifirla():
@@ -108,14 +98,34 @@ def kisileri_goster(result):
     st.caption("YOLOX-S kişi dedektörü vücudu arar. Yaş modeli 18–75 yaş aralığındaki yetişkin yüzleri için eğitilmiştir. Çocuklar için geçerli bir tahmin sunmaz.")
 
 
-st.caption("YZM 320  /  Görüntü işleme laboratuvarı")
-st.title("Görüntü İşleme ile Yaş Tahmini ve Görsel Doğrulama")
-st.write("Bir görüntü yükleyerek kopyalanmış bölgeleri, yapay üretim izlerini ve fotoğraftaki kişileri inceleyin.")
-st.divider()
+st.html("""
+<section class="giris" aria-labelledby="giris-basligi">
+    <div class="giris-metni">
+        <p class="giris-ders">YZM 320 <span aria-hidden="true">·</span> Görüntü İşleme Laboratuvarı</p>
+        <h1 id="giris-basligi">Görüntü İşleme ile <span>Görsel Doğrulama</span></h1>
+        <p class="giris-aciklama">Bir görüntü yükleyin. Kopyalanmış bölgeleri, yapay üretim izlerini ve fotoğraftaki kişilerin yaş tahminlerini inceleyin.</p>
+        <a class="giris-dugmesi" href="#goruntu-yukleme">
+            Görüntü Yükle <span aria-hidden="true">↓</span>
+        </a>
+    </div>
+    <div class="giris-gorseli">
+        <div class="yuz-cizimi">
+            <img src="./app/static/yuz-silueti.webp" width="880" height="880" fetchpriority="high"
+                 alt="Turkuaz ızgara çizgileriyle çizilmiş, pembe vurgu noktaları olan insan yüzü">
+            <div class="yuz-taramasi" aria-hidden="true">
+                <span class="tarama-noktasi" style="--x: 37.5%; --y: 39.5"></span>
+                <span class="tarama-noktasi" style="--x: 62.5%; --y: 39.5"></span>
+                <span class="tarama-noktasi" style="--x: 50%; --y: 54"></span>
+                <span class="tarama-noktasi" style="--x: 50%; --y: 77.5"></span>
+            </div>
+        </div>
+    </div>
+</section>
+""")
 controls, canvas = st.columns([1, 1.2], gap="large")
 state = st.session_state
-with controls:
-    st.subheader("Görüntü yükleme")
+with controls, st.container(key="yukleme-paneli", border=True):
+    st.subheader("Görüntü yükleme", anchor="goruntu-yukleme")
     upload = st.file_uploader("Görüntü dosyası", label_visibility="collapsed", key="yukleme", on_change=sifirla)
     st.caption("JPEG / JPG, PNG, GIF · En fazla 25 MB ve 20 megapiksel")
     if upload is not None and "belge" not in state and "dosya_hatasi" not in state:
@@ -141,7 +151,7 @@ with controls:
         kind = st.selectbox("Görüntü türü", ["Fotoğraf veya fotoğraf benzeri", "Belge, çizim veya grafik"],
                             key="tur", on_change=raporu_temizle, help="Yapay üretim modellerinin kapsamını belirler.")
     clicked = st.button("Analiz Et", type="primary", disabled=frame is None)
-with canvas:
+with canvas, st.container(key="onizleme-paneli", border=True):
     st.subheader("Önizleme")
     if frame is None:
         st.info("Okunabilir bir görüntü yüklediğinizde önizleme burada görünür.")
@@ -150,18 +160,18 @@ with canvas:
         st.caption(f"{doc.bicim}  ·  {frame.width} × {frame.height} piksel  ·  Kare {n} / {doc.kareler}")
 
 if clicked and frame is not None:
-    with st.spinner("Görüntü yerel modellerle inceleniyor…"):
+    with st.spinner("Analiz ediliyor…"):
         state.rapor = analiz_et(frame, kind.startswith("Fotoğraf"))
 
 if "rapor" in state and frame is not None:
-    st.divider()
-    st.header("Analiz sonuçları")
-    tabs = st.tabs(["Kopyala-yapıştır", "Yapay üretim modelleri", "Dosya etiketleri", "Kişiler ve yaş"])
-    with tabs[0]:
-        kopya_goster(state.rapor["kopya"])
-    with tabs[1]:
-        modelleri_goster(state.rapor["modeller"])
-    with tabs[2]:
-        etiketleri_goster(doc.etiketler)
-    with tabs[3]:
-        kisileri_goster(state.rapor["kisiler"])
+    with st.container(key="sonuclar-paneli", border=True):
+        st.header("Analiz sonuçları")
+        tabs = st.tabs(["Kopyala-yapıştır", "Yapay üretim modelleri", "Dosya etiketleri", "Kişiler ve yaş"])
+        with tabs[0]:
+            kopya_goster(state.rapor["kopya"])
+        with tabs[1]:
+            modelleri_goster(state.rapor["modeller"])
+        with tabs[2]:
+            etiketleri_goster(doc.etiketler)
+        with tabs[3]:
+            kisileri_goster(state.rapor["kisiler"])
