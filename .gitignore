@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+models/
+*.pyc
+
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Yerel denemelerde kullanılan fotoğraflar
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
