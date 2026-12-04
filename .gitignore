@@ -15,3 +15,6 @@ models/
 *.[wW][eE][bB][pP]
 *.[hH][eE][iI][cC]
 *.[hH][eE][iI][fF]
+
+# Uygulamayla birlikte sunulan yüz çizimi
+!static/yuz-silueti.webp

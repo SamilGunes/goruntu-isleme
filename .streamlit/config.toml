@@ -2,14 +2,17 @@
 address = "127.0.0.1"
 maxUploadSize = 25
 fileWatcherType = "none"
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
 
 [theme]
-base = "light"
-primaryColor = "#126455"
-backgroundColor = "#F7F8F5"
-secondaryBackgroundColor = "#E9EFEB"
-textColor = "#172E2B"
+base = "dark"
+primaryColor = "#63FBE0"
+backgroundColor = "#080D20"
+secondaryBackgroundColor = "#151B36"
+textColor = "#EFF2FF"
+borderColor = "#39456F"
+showWidgetBorder = true
 font = "sans serif"
