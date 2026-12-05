@@ -60,23 +60,53 @@ def modelleri_goster(results):
     st.caption("Farklı üreticiler, sıkıştırma ve yeniden boyutlandırma sonuçları etkileyebilir.")
 
 
-def etiketleri_goster(result):
+def content_credentials_goster(result):
+    st.subheader("Content Credentials")
+    if result is None:
+        st.info("Content Credentials incelemesi JPEG dosyaları için kullanılabilir.")
+        return
+    if result.hata:
+        st.warning(result.hata)
+        return
+    kayit = result.deger
+    if kayit.durum == "yok":
+        st.info("Kayıt bulunamadı")
+        return
+    if kayit.durum == "dogrulandi":
+        st.success("Kayıt doğrulandı. İmza ve dosya bütünlüğü geçerli.")
+        if kayit.bildirimler:
+            st.write("Doğrulanmış kayıtta yapay üretim bildirimi var.")
+    else:
+        st.warning("Kayıt doğrulanamadı.")
+        for neden in kayit.nedenler:
+            st.text(neden)
+        if kayit.bildirimler:
+            st.write("Kayıtta doğrulanmamış yapay üretim bildirimi var.")
+    for bildirim in kayit.bildirimler:
+        st.text(bildirim)
+
+
+def etiketleri_goster(result, dosya_adi_ipucu):
     st.subheader("Orijinal dosyanın etiketleri")
     st.write("Dosyanın EXIF, XMP ve PNG metin alanlarında üretim aracı veya dijital kaynak türü bildirimi aranır.")
     if result.hata:
         st.warning(result.hata)
-        return
-    fields, notices = result.deger
-    for notice in notices:
-        st.warning(notice)
-    if fields:
+    else:
+        fields, notices = result.deger
+        for notice in notices:
+            st.warning(notice)
         for path, value in fields:
             with st.container(border=True):
                 st.text(path)
                 st.text(value)
-    else:
-        st.info("İncelenen alanlarda AI etiketi bulunamadı")
-    st.caption("Etiketler silinebilir veya değiştirilebilir. Bu alanlar tek başına görselin kökenini doğrulamaz.")
+        if not fields:
+            st.info("İncelenen alanlarda AI etiketi bulunamadı")
+    if dosya_adi_ipucu:
+        st.subheader("Diğer ipuçları")
+        with st.container(border=True):
+            st.markdown("**Dosya adı ipucu**")
+            st.text(dosya_adi_ipucu)
+    st.caption("Etiketler ve dosya adları değiştirilebilir. Bulgular görselin kökenini tek başına doğrulamaz.")
 
 
 def kisileri_goster(result):
@@ -130,7 +160,7 @@ with controls, st.container(key="yukleme-paneli", border=True):
     st.caption("JPEG / JPG, PNG, GIF · En fazla 25 MB ve 20 megapiksel")
     if upload is not None and "belge" not in state and "dosya_hatasi" not in state:
         try:
-            state.belge = dogrula(upload.getvalue())
+            state.belge = dogrula(upload.getvalue(), upload.name)
         except DosyaHatasi as exc:
             state.dosya_hatasi = str(exc)
     if "dosya_hatasi" in state:
@@ -172,6 +202,7 @@ if "rapor" in state and frame is not None:
         with tabs[1]:
             modelleri_goster(state.rapor["modeller"])
         with tabs[2]:
-            etiketleri_goster(doc.etiketler)
+            content_credentials_goster(doc.content_credentials)
+            etiketleri_goster(doc.etiketler, doc.dosya_adi_ipucu)
         with tabs[3]:
             kisileri_goster(state.rapor["kisiler"])
