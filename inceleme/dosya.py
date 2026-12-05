@@ -3,7 +3,8 @@ from io import BytesIO
 
 from PIL import Image, ImageOps
 
-from .etiket import tara
+from .etiket import dosya_adi_ipucu, tara
+from .kimlik_bilgisi import jpeg_incele
 from .sonuc import Sonuc, calistir
 
 MAX_BYTES = 25 * 1024 * 1024
@@ -19,6 +20,8 @@ class Belge:
     bicim: str
     kareler: int
     etiketler: Sonuc
+    dosya_adi_ipucu: str | None = None
+    content_credentials: Sonuc | None = None
 
 
 def sinir(image):
@@ -26,7 +29,7 @@ def sinir(image):
         raise DosyaHatasi("Görüntü çok büyük. En fazla 20 megapiksel yükleyebilirsiniz.")
 
 
-def dogrula(data):
+def dogrula(data, dosya_adi=None):
     if len(data) > MAX_BYTES:
         raise DosyaHatasi("Dosya 25 MB sınırını aşıyor.")
     try:
@@ -40,7 +43,10 @@ def dogrula(data):
             kareler = image.n_frames if bicim == "GIF" else 1
             image.seek(0)
             image.load()
-        return Belge(bicim, kareler, calistir(tara, data))
+        return Belge(
+            bicim, kareler, calistir(tara, data), dosya_adi_ipucu(dosya_adi),
+            content_credentials=calistir(jpeg_incele, data) if bicim == "JPEG" else None,
+        )
     except DosyaHatasi:
         raise
     except Exception as exc:

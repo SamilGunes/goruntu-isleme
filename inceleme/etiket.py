@@ -1,6 +1,7 @@
 import json
 import re
 from io import BytesIO
+from pathlib import PureWindowsPath
 
 from PIL import ExifTags, Image
 
@@ -12,6 +13,14 @@ ISARET = re.compile(
     r"(?:compositewith)?trainedalgorithmicmedia|algorithmicmedia)\b", re.I)
 ALAN = re.compile(r"^(?:aigenerated|generatedbyai|aigenerator|aimodel|generativeaimodel|syntheticmedia)$", re.I)
 OLUMLU_DEGIL = {"0", "false", "no", "none", "hayır", "yok", "off"}
+URETIM_DOSYA_ADI = re.compile(r"Gemini_Generated_Image_[\w-]+\.(?:jpe?g|png|gif)", re.I)
+
+
+def dosya_adi_ipucu(dosya_adi):
+    if not dosya_adi:
+        return None
+    ad = PureWindowsPath(dosya_adi).name
+    return ad if URETIM_DOSYA_ADI.fullmatch(ad) else None
 
 
 def gif_xmp(data):

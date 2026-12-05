@@ -18,3 +18,5 @@ models/
 
 # Uygulamayla birlikte sunulan yüz çizimi
 !static/yuz-silueti.webp
+
+/c2pa_trust/
