@@ -68,6 +68,24 @@ class ContentCredentialsTestleri(unittest.TestCase):
             builder.sign(signer, "image/jpeg", kaynak, hedef)
             cls.imzali_jpeg = hedef.getvalue()
 
+    def test_iptc_kaynak_turu_tam_tanimlayici_ile_eslesir(self):
+        yol = "cv.iptc.org/newscodes/digitalsourcetype/"
+        tur = "trainedAlgorithmicMedia"
+        ornekler = [
+            (f"http://{yol}{tur}", (tur,)),
+            (f"https://{yol}{tur}", (tur,)),
+            (f"ftp://{yol}{tur}", ()),
+            (f"https://cv.iptc.org.example/newscodes/digitalsourcetype/{tur}", ()),
+            (f"https://{yol}{tur}?ref=test", ()),
+            (f"https://{yol}{tur}#test", ()),
+        ]
+        for kaynak, beklenen in ornekler:
+            with self.subTest(kaynak=kaynak):
+                manifest = {"assertions": [{"label": "c2pa.actions", "data": {
+                    "actions": [{"digitalSourceType": kaynak}],
+                }}]}
+                self.assertEqual(kimlik_bilgisi.uretim_bildirimleri(manifest), beklenen)
+
     def test_manifest_yok(self):
         sonuc = dosya.dogrula(goruntu_baytlari("JPEG")).content_credentials
         self.assertIsNone(sonuc.hata)

@@ -41,6 +41,17 @@ def yerel_ayarlar():
     return ayarlar
 
 
+def _uretim_turu(kaynak):
+    if not isinstance(kaynak, str):
+        return None
+    # IPTC kaynak türü URI'si bir tanımlayıcıdır; ağ isteği yapılmaz.
+    sema, ayirici, kimlik = kaynak.partition("://")
+    if not ayirici or sema not in {"http", "https"} or not kimlik.startswith(IPTC_KAYNAK_YOLU):
+        return None
+    tur = kimlik.removeprefix(IPTC_KAYNAK_YOLU)
+    return tur if tur in YAPAY_URETIM_TURLERI else None
+
+
 def uretim_bildirimleri(manifest):
     turler = []
     for assertion in manifest.get("assertions", []):
@@ -50,14 +61,8 @@ def uretim_bildirimleri(manifest):
         if not isinstance(data, dict) or not isinstance(data.get("actions"), list):
             continue
         for action in data["actions"]:
-            if not isinstance(action, dict):
-                continue
-            kaynak = action.get("digitalSourceType")
-            if not isinstance(kaynak, str):
-                continue
-            for tur in YAPAY_URETIM_TURLERI:
-                if kaynak in (f"http://{IPTC_KAYNAK_YOLU}{tur}", f"https://{IPTC_KAYNAK_YOLU}{tur}"):
-                    turler.append(tur)
+            if isinstance(action, dict) and (tur := _uretim_turu(action.get("digitalSourceType"))):
+                turler.append(tur)
     return tuple(dict.fromkeys(turler))
 
 
@@ -87,11 +92,14 @@ def jpeg_incele(data):
         raise AnalizHatasi("C2PA kütüphanesi yüklenemedi. README’deki kurulum adımlarını uygulayın.") from exc
 
     try:
-        with BytesIO(data) as stream, Context.from_dict(yerel_ayarlar()) as context:
-            with Reader("image/jpeg", stream, context=context) as reader:
-                if not reader.is_embedded():
-                    return KimlikBilgisi("dogrulanamadi", ("Kayıt dosyada gömülü değil. Uzak manifest indirilmedi.",))
-                return raporu_oku(json.loads(reader.json()))
+        with (
+            BytesIO(data) as stream,
+            Context.from_dict(yerel_ayarlar()) as context,
+            Reader("image/jpeg", stream, context=context) as reader,
+        ):
+            if not reader.is_embedded():
+                return KimlikBilgisi("dogrulanamadi", ("Kayıt dosyada gömülü değil. Uzak manifest indirilmedi.",))
+            return raporu_oku(json.loads(reader.json()))
     except C2paError.ManifestNotFound:
         return KimlikBilgisi("yok")
     except C2paError.RemoteManifest:
