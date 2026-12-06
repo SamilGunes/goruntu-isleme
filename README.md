@@ -27,6 +27,26 @@ py -3.12 -m venv .venv
 
 Bağımlılık sürümleri [requirements.txt](requirements.txt) içindedir. Streamlit ve pandas arayüzü, Pillow ve defusedxml dosya okuma ile metaveriyi, NumPy ve OpenCV görüntü işlemlerini, ONNX Runtime ile OpenVINO ise model çıkarımını sağlar.
 
+### Content Credentials kurulumu
+
+Windows x64 ve Python 3.12 için `requirements.txt`, resmî `c2pa-python` paketini ve pip üzerinden onun bağımlılıklarını kurar. Paket Windows x64 için hazır bir wheel içerir. Var olan sanal ortamı güncellemek ve yüklemeyi kontrol etmek için PowerShell’de proje klasöründen çalıştırın. [c2pa-python paketi](https://pypi.org/project/c2pa-python/0.39.1/)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import c2pa; print(c2pa.sdk_version())"
+```
+
+İmzalayan sertifikasının ve varsa zaman damgası sertifikasının güvenini değerlendirmek için C2PA’nın resmî listelerini bir kez `c2pa_trust` klasörüne indirin. Listeler yerel kurulum dosyalarıdır. [Resmî güven listeleri](https://github.com/c2pa-org/conformance-public/tree/main/trust-list)
+
+```powershell
+New-Item -ItemType Directory -Path c2pa_trust -Force | Out-Null
+$c2paList = 'https://raw.githubusercontent.com/c2pa-org/conformance-public/main/trust-list'
+Invoke-WebRequest "$c2paList/C2PA-TRUST-LIST.pem" -OutFile c2pa_trust/C2PA-TRUST-LIST.pem
+Invoke-WebRequest "$c2paList/C2PA-TSA-TRUST-LIST.pem" -OutFile c2pa_trust/C2PA-TSA-TRUST-LIST.pem
+```
+
+**Dosya etiketleri → Content Credentials** bölümü JPEG’in gömülü manifestini orijinal baytlardan okur. İmzayı, dosya bütünlüğünü ve sertifika güvenini yerel olarak denetler. Uzak manifest ve çevrimiçi sertifika durum sorguları kapalıdır. Güven listeleri eksikse kütüphane manifesti okuyabilir ancak sertifika güvenini belirleyemediğinde uygulama kaydı doğrulanmamış olarak gösterir. Dosya adı eşleşmesi **Diğer ipuçları** altında yer alır ve C2PA sonucunu etkilemez. [SDK doğrulama ayarları](https://github.com/contentauth/c2pa-python/blob/main/docs/context-settings.md)
+
 ## Altı gereksinimin uygulaması
 
 | Gereksinim | Kullanıcıya sunulan işlev | Modül |
@@ -34,7 +54,7 @@ Bağımlılık sürümleri [requirements.txt](requirements.txt) içindedir. Stre
 | US-01 · Yükleme | JPEG/JPG, PNG ve GIF içeriğini Pillow ile doğrular, ilk kareyi çözer. GIF kareleri 1’den başlar. Seçilen kare çözüldükten sonra aynı RGB görüntüsü önizlemeye ve analize girer. Yeni dosyada önceki kare ve rapor temizlenir. | [dosya.py](inceleme/dosya.py), [app.py](app.py) |
 | US-02 · Kopyala-yapıştır | ORB noktalarını aynı kare içinde eşleştirir. Geometrik olarak tutarlı bölge çiftlerini renk ve A/B harfleriyle işaretler. | [kopya.py](inceleme/kopya.py) |
 | US-03 · İki AI modeli | EfficientNet-B0 ve Swin Transformer kendi ön işlemleriyle ayrı çıkarım yapar. Kapsam dışı girişte veya model hatasında ilgili kart gerekçeyi gösterir. | [yapay_zeka.py](inceleme/yapay_zeka.py), [onnx.py](inceleme/onnx.py) |
-| US-04 · Dosya etiketleri | RGB dönüşümünden önce orijinal baytlardan EXIF metinlerini, XMP alan ve özniteliklerini, PNG metin parçalarını okur. Eşleşmelerde tam alan yolunu ve değeri gösterir. | [etiket.py](inceleme/etiket.py), [dosya.py](inceleme/dosya.py) |
+| US-04 · Dosya etiketleri | JPEG’in gömülü Content Credentials kaydını yerel olarak doğrular. RGB dönüşümünden önce EXIF metinlerini, XMP alan ve özniteliklerini, PNG metin parçalarını okur. Eşleşmelerde tam alan yolunu ve değeri gösterir. | [kimlik_bilgisi.py](inceleme/kimlik_bilgisi.py), [etiket.py](inceleme/etiket.py), [dosya.py](inceleme/dosya.py) |
 | US-05 · Kişi sayımı | YOLOX-S’in COCO `person` sınıfıyla kişi kutularını bulur, örtüşen adayları eler ve kutuları soldan sağa numaralandırır. | [kisiler.py](inceleme/kisiler.py) |
 | US-06 · Yaş tahmini | Görünür yüzleri kişi kutularıyla bire bir eşleştirir. Her kişi için tahmini yaş veya “Tahmin edilemedi” ve gerekçesi gösterilir. | [kisiler.py](inceleme/kisiler.py) |
 
