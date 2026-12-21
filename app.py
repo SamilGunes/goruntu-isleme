@@ -29,21 +29,39 @@ def onizleme(image):
     st.image(preview, width="content")
 
 
-def kopya_goster(result):
+def kopya_goster(result, frame):
     st.subheader("Kopyala-yapıştır incelemesi")
     st.write("ORB aynı karede tekrarlanan yerel ayrıntıları arar. Uzak ve karşılıklı eşleşmeler, RANSAC ile ortak bir geometrik dönüşüme göre sınanır.")
     if result.hata:
-        st.warning(result.hata)
+        st.warning(f"Analiz tamamlanamadı. {result.hata}")
         return
-    marked, counts, key_count = result.deger
-    if counts:
-        st.write(f"**{len(counts)} şüpheli bölge çifti** · {sum(counts)} geometrik olarak tutarlı eşleşme")
-        st.image(marked, caption="Aynı numaralı A ve B alanları eşleşiyor. Harfler kopyalamanın yönünü belirtmez.")
-    elif key_count < 16:
-        st.info("Geometrik karşılaştırma için yeterli ayırt edici nokta bulunamadı.")
+    report = result.deger
+    rows = report["rows"]
+    st.caption(f"ORB + RANSAC · {report['key_count']} ORB noktası")
+    if report["key_count"] < 16:
+        st.info("Yetersiz görüntü özelliği nedeniyle değerlendirilemedi")
+        return
+    if rows:
+        st.warning("Kopyala-yapıştır şüphesi tespit edildi")
     else:
-        st.info("Bu karede ölçütleri karşılayan kopyala-yapıştır bölgesi bulunamadı.")
-    st.caption(f"İncelenen ORB noktası: {key_count}. Doğal tekrarlar benzer iz verebilir. Küçük veya dokusuz kopyalar gözden kaçabilir.")
+        st.info("Şüpheli bölge bulunamadı")
+    percent = 100 * report["pixels"] / report["total"]
+    area, pairs, matches = st.columns(3)
+    area.metric("Tahmini şüpheli alan", f"%{percent:.2f}")
+    pairs.metric("Şüpheli bölge çifti", len(rows))
+    matches.metric("Doğrulanan eşleşme", report["matches"])
+    st.progress(percent / 100)
+    st.caption(f"{report['total']} pikselin {report['pixels']} tanesi işaretlendi. "
+               f"İşaretlenmeyen alan %{100-percent:.2f}. Yüzde, maskenin kapladığı alanı gösterir. "
+               "Sahtecilik olasılığını ölçmez ve kalan alanın özgünlüğünü doğrulamaz.")
+    original, marked = st.columns(2)
+    original.image(frame, caption="Orijinal kare")
+    marked.image(report["marked"], caption="Eşleşen A/B bölgeleri")
+    with st.expander("Şüpheli alan maskesi"):
+        st.image(report["mask"], caption="Beyaz pikseller eşleşmenin iki ucunu kapsar.", clamp=True)
+    if rows:
+        st.dataframe(rows, hide_index=True)
+    st.caption("A/B sırası kopyalama yönünü göstermez. Doğal tekrarlar yanlış alarm üretebilir.")
 
 
 def modelleri_goster(results):
@@ -198,7 +216,7 @@ if "rapor" in state and frame is not None:
         st.header("Analiz sonuçları")
         tabs = st.tabs(["Kopyala-yapıştır", "Yapay üretim modelleri", "Dosya etiketleri", "Kişiler ve yaş"])
         with tabs[0]:
-            kopya_goster(state.rapor["kopya"])
+            kopya_goster(state.rapor["kopya"], frame)
         with tabs[1]:
             modelleri_goster(state.rapor["modeller"])
         with tabs[2]:

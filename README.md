@@ -89,6 +89,14 @@ Bağımlılıkları kurduktan sonra proje klasöründe çalıştırın.
 
 Testler örnek görüntüleri bellekte oluşturur. Dosya doğrulamayı, etiket taramasını ve bir model dosyası eksikken diğer analizlerin sonuç döndürmesini denetler. Testleri çalıştırmak için model ağırlıklarını indirmeniz gerekmez.
 
+## US-02 alan raporu
+
+Analiz, uzun kenarı en fazla 1200 piksele indirilmiş karede ORB ve RANSAC ile çalışır. Bir gruptaki noktaların çoğunda yakın çevrede çok benzer bir üçüncü yama varsa grup elenir. Bu filtre düzenli dokulardaki yanlış alarmları azaltabilir, ancak tekrarlı dokuya yapılmış gerçek kopyaları da kaçırabilir.
+
+Her çiftin iki ucundaki doğrulanmış noktaları çevreleyen dışbükey çokgenler, yatay ve dikey ölçek ayrı uygulanarak orijinal piksel koordinatlarına taşınır. **Tahmini şüpheli alan (%) = 100 × birleşim maskesindeki beyaz piksel sayısı / orijinal karedeki toplam piksel sayısı.** İşaretlenmeyen yüzde bu değerin 100’den farkıdır. Örtüşmeler toplamda bir kez sayılır. Tabloda her uç için sol üst köşe (x, y), genişlik, yükseklik, piksel alanı ve alan yüzdesi gösterilir.
+
+Maske eşleşmeler arasındaki boşlukları kapsayabilir ve yapıştırılan parçanın kenarlarına ulaşmayabilir. Yüzde sahtecilik olasılığını ölçmez. İşaretlenmeyen alanın özgünlüğü ve kopyalamanın yönü belirsizdir. 16’dan az ORB noktası bulunan karelerde değerlendirme için yetersiz özellik durumu gösterilir.
+
 ## Çalıştırılan kontroller
 
 Windows, Python 3.12.7 ve CPU kullanıldı. Yerel Streamlit sunucusunda Chrome ile dosya yükleme, **Analiz Et** ve sonuç sekmeleri çalıştırıldı.
